@@ -1,0 +1,8 @@
+/*
+ * Base input for the server-side landing build.
+ *
+ * Source detection is disabled on purpose: LandingBuilderService appends a
+ * per-build @source rule that points at the combined chunk HTML, so only the
+ * utilities used by the compiled landing are emitted.
+ */
+@import 'tailwindcss' source(none);

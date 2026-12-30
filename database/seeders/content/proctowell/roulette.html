@@ -1,0 +1,76 @@
+<section class="js-roulette relative overflow-hidden rounded-2xl bg-[#27446b] text-white shadow-lg">
+  <img src="{{media_base}}/media/proctowell/roulette-bg.webp" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40">
+  <div class="relative px-4 py-6 md:px-6">
+    <h3 class="text-center text-lg font-bold leading-snug md:text-xl">
+      Versuchen Sie Ihr Glück! Klicken Sie auf eine der Matrjoschkas und sichern Sie sich {{product_name}} mit Rabatt!
+    </h3>
+    <p class="mt-2 text-center text-xs text-white/80 md:text-sm">
+      Die Aktion läuft vom <span class="js-date font-semibold" data-days="-3"></span> bis <span class="js-date font-semibold" data-days="0"></span> einschließlich.
+    </p>
+
+    <div class="mx-auto mt-5 max-w-md overflow-hidden rounded-lg bg-white/95 text-slate-900 shadow">
+      <div class="grid grid-cols-2 gap-2 border-b border-slate-200 bg-slate-100 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+        <span>Name</span>
+        <span>Rabatt</span>
+      </div>
+      <div class="js-winners divide-y divide-slate-100 text-sm">
+        <div class="js-winner-row grid grid-cols-2 gap-2 px-3 py-1.5">
+          <span class="font-medium">Katharina P.</span>
+          <span class="text-red-600">Hat 25% Rabatt gewonnen</span>
+        </div>
+        <div class="js-winner-row grid grid-cols-2 gap-2 px-3 py-1.5">
+          <span class="font-medium">Tatjana B.</span>
+          <span class="text-red-600">Hat 50% Rabatt gewonnen</span>
+        </div>
+        <div class="js-winner-row grid grid-cols-2 gap-2 px-3 py-1.5">
+          <span class="font-medium">Niklas D.</span>
+          <span class="text-red-600">Hat 25% Rabatt gewonnen</span>
+        </div>
+        <div class="js-winner-row grid grid-cols-2 gap-2 px-3 py-1.5">
+          <span class="font-medium">Jonas I.</span>
+          <span class="text-red-600">Hat 40% Rabatt gewonnen</span>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="mt-6 text-center text-base font-extrabold uppercase tracking-wide md:text-lg">
+      Erraten Sie, in welcher Matrjoschka 50% Rabatt steckt
+    </h2>
+    <p class="mt-1 text-center text-xs text-white/80">Andere Teilnehmer haben bereits einen Rabatt gewonnen – versuchen Sie Ihr Glück auch!</p>
+
+    <div class="mx-auto mt-4 grid max-w-lg grid-cols-3 items-end gap-2 md:gap-4">
+      <button type="button" class="js-matryoshka group relative block cursor-pointer rounded-xl p-1 transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300" data-color="blue" aria-label="Blaue Matrjoschka öffnen">
+        <img src="{{media_base}}/media/proctowell/matryoshka-blue.webp" alt="Blaue Matrjoschka" width="360" height="530" class="mx-auto h-auto w-full max-w-[150px] transition-transform duration-300 group-hover:-translate-y-1">
+        <span class="js-matryoshka-win hidden">
+          <img src="{{media_base}}/media/proctowell/matryoshka-blue-open.webp" alt="Geöffnete blaue Matrjoschka" width="360" height="530" class="mx-auto h-auto w-full max-w-[150px]">
+          <span class="js-matryoshka-percent mt-1 block text-2xl font-extrabold text-amber-300">0%</span>
+        </span>
+      </button>
+      <button type="button" class="js-matryoshka group relative block cursor-pointer rounded-xl p-1 transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300" data-color="red" aria-label="Rote Matrjoschka öffnen">
+        <img src="{{media_base}}/media/proctowell/matryoshka-red.webp" alt="Rote Matrjoschka" width="360" height="530" class="mx-auto h-auto w-full max-w-[170px] transition-transform duration-300 group-hover:-translate-y-1">
+        <span class="js-matryoshka-win hidden">
+          <img src="{{media_base}}/media/proctowell/matryoshka-red-open.webp" alt="Geöffnete rote Matrjoschka" width="360" height="530" class="mx-auto h-auto w-full max-w-[170px]">
+          <span class="js-matryoshka-percent mt-1 block text-2xl font-extrabold text-amber-300">0%</span>
+        </span>
+      </button>
+      <button type="button" class="js-matryoshka group relative block cursor-pointer rounded-xl p-1 transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300" data-color="yellow" aria-label="Gelbe Matrjoschka öffnen">
+        <img src="{{media_base}}/media/proctowell/matryoshka-yellow.webp" alt="Gelbe Matrjoschka" width="360" height="530" class="mx-auto h-auto w-full max-w-[150px] transition-transform duration-300 group-hover:-translate-y-1">
+        <span class="js-matryoshka-win hidden">
+          <img src="{{media_base}}/media/proctowell/matryoshka-yellow-open.webp" alt="Geöffnete gelbe Matrjoschka" width="360" height="530" class="mx-auto h-auto w-full max-w-[150px]">
+          <span class="js-matryoshka-percent mt-1 block text-2xl font-extrabold text-amber-300">0%</span>
+        </span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<div class="js-win-popup fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+  <div class="relative w-full max-w-md rounded-2xl bg-white p-6 text-center text-slate-900 shadow-2xl">
+    <button type="button" class="js-win-close absolute right-3 top-3 h-8 w-8 rounded-full bg-slate-100 text-lg font-bold leading-none text-slate-500 hover:bg-slate-200" aria-label="Schließen">&times;</button>
+    <p class="text-xl font-extrabold text-slate-900">Herzlichen Glückwunsch!</p>
+    <p class="mt-3 text-base text-slate-700">
+      Sie haben einen Rabatt von <span class="font-extrabold text-red-600">50%</span> gewonnen und können {{product_name}} für nur <span class="font-extrabold text-red-600">{{price_new}} {{currency}}</span> erhalten!
+    </p>
+    <button type="button" class="js-win-close mt-5 inline-block rounded-lg bg-red-600 px-8 py-3 font-bold uppercase tracking-wide text-white hover:bg-red-700">OK</button>
+  </div>
+</div>

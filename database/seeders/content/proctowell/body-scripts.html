@@ -1,0 +1,493 @@
+<script>
+(function () {
+  'use strict';
+
+  var MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  var WINNER_NAMES = ['Katharina P.', 'Tatjana B.', 'Niklas D.', 'Jonas I.', 'Sabine K.', 'Michael R.', 'Andrea W.', 'Peter H.', 'Julia M.', 'Stefan L.', 'Monika S.', 'Andreas B.', 'Christina F.', 'Daniel K.', 'Yvonne T.', 'Robert G.', 'Nadine E.', 'Oliver H.', 'Sandra P.', 'Thomas W.', 'Katrin Z.', 'Frank M.', 'Heike R.', 'Martin S.'];
+  var WINNER_DISCOUNTS = [25, 25, 40, 50];
+
+  function pad(value) {
+    return value < 10 ? '0' + value : String(value);
+  }
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function isReady(node) {
+    return node.getAttribute('data-js-ready') === '1';
+  }
+
+  function markReady(node) {
+    node.setAttribute('data-js-ready', '1');
+  }
+
+  function formatDate(days, time) {
+    var date = new Date();
+    date.setTime(date.getTime() + days * 86400000);
+    var value = pad(date.getDate()) + '.' + pad(date.getMonth() + 1) + '.' + date.getFullYear();
+
+    return time ? value + ' um ' + time : value;
+  }
+
+  function showOverlay(node) {
+    if (node) {
+      node.style.display = 'flex';
+    }
+  }
+
+  function hideOverlay(node) {
+    if (node) {
+      node.style.display = 'none';
+    }
+  }
+
+  /**
+   * Dates and relative months are rendered client-side, so a cached payload
+   * always shows "today" instead of the moment the landing was compiled.
+   */
+  function initDates(root) {
+    var nodes = root.querySelectorAll('.js-date');
+
+    for (var i = 0; i < nodes.length; i++) {
+      if (isReady(nodes[i])) {
+        continue;
+      }
+
+      nodes[i].textContent = formatDate(
+        parseInt(nodes[i].getAttribute('data-days') || '0', 10),
+        nodes[i].getAttribute('data-time') || ''
+      );
+      markReady(nodes[i]);
+    }
+  }
+
+  function initMonths(root) {
+    var nodes = root.querySelectorAll('.js-month');
+
+    for (var i = 0; i < nodes.length; i++) {
+      if (isReady(nodes[i])) {
+        continue;
+      }
+
+      var date = new Date();
+      date.setMonth(date.getMonth() + parseInt(nodes[i].getAttribute('data-months') || '0', 10));
+      nodes[i].textContent = MONTHS[date.getMonth()];
+      markReady(nodes[i]);
+    }
+  }
+
+  /**
+   * The stock counter only ever drops, never below the configured floor, so the
+   * urgency stays believable for the whole session.
+   */
+  function initStock(root) {
+    var nodes = root.querySelectorAll('.js-stock');
+
+    for (var i = 0; i < nodes.length; i++) {
+      if (isReady(nodes[i])) {
+        continue;
+      }
+
+      markReady(nodes[i]);
+      startStock(nodes[i], parseInt(nodes[i].getAttribute('data-start') || '53', 10), parseInt(nodes[i].getAttribute('data-min') || '5', 10));
+    }
+  }
+
+  function startStock(node, current, floor) {
+    node.textContent = String(current);
+
+    function decay() {
+      if (current > floor) {
+        current = Math.max(floor, current - randomInt(1, 2));
+        node.textContent = String(current);
+      }
+
+      window.setTimeout(decay, randomInt(45000, 90000));
+    }
+
+    window.setTimeout(decay, randomInt(20000, 40000));
+  }
+
+  function startTimers(container) {
+    var nodes = container.querySelectorAll('.js-timer');
+
+    for (var i = 0; i < nodes.length; i++) {
+      if (isReady(nodes[i])) {
+        continue;
+      }
+
+      markReady(nodes[i]);
+      startTimer(nodes[i], parseInt(nodes[i].getAttribute('data-minutes') || '10', 10) * 60);
+    }
+  }
+
+  function startTimer(node, remaining) {
+    var minutes = node.querySelector('.js-timer-min');
+    var seconds = node.querySelector('.js-timer-sec');
+
+    function tick() {
+      if (minutes) {
+        minutes.textContent = pad(Math.floor(remaining / 60));
+      }
+
+      if (seconds) {
+        seconds.textContent = pad(remaining % 60);
+      }
+
+      if (remaining > 0) {
+        remaining -= 1;
+        window.setTimeout(tick, 1000);
+      }
+    }
+
+    tick();
+  }
+
+  function dismissSticky() {
+    var sticky = document.querySelector('.js-sticky-cta');
+
+    if (sticky) {
+      sticky.setAttribute('data-js-dismissed', '1');
+      sticky.style.display = 'none';
+    }
+  }
+
+  function scrollTo(node) {
+    try {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (error) {
+      node.scrollIntoView();
+    }
+  }
+
+  var solved = false;
+  var revealed = false;
+  var solvedColor = '';
+  var solvedIndex = 0;
+
+  function blockIndexOf(block, button) {
+    var buttons = block.querySelectorAll('.js-matryoshka');
+
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i] === button) {
+        return i;
+      }
+    }
+
+    return 0;
+  }
+
+  /**
+   * The game card and the order form share one slot: once the form takes over,
+   * the matryoshkas leave the page instead of sitting above the form (its own
+   * heading still tells the visitor to click a doll).
+   */
+  function hideGame(block) {
+    var games = block.querySelectorAll('.js-roulette');
+
+    for (var i = 0; i < games.length; i++) {
+      games[i].style.display = 'none';
+    }
+  }
+
+  /**
+   * Repaints one block as solved. Every block ships the same markup, so the
+   * winning doll is matched by colour and, when a block carries no data-color,
+   * by its position inside the grid.
+   */
+  function applySolved(block) {
+    if (block.getAttribute('data-js-solved') === '1') {
+      return;
+    }
+
+    block.setAttribute('data-js-solved', '1');
+
+    var buttons = block.querySelectorAll('.js-matryoshka');
+    var spare = [25, 10];
+
+    for (var i = 0; i < buttons.length; i++) {
+      var closed = buttons[i].querySelector('img');
+      var opened = buttons[i].querySelector('.js-matryoshka-win');
+      var percent = buttons[i].querySelector('.js-matryoshka-percent');
+      var isWinner = solvedColor !== ''
+        ? buttons[i].getAttribute('data-color') === solvedColor
+        : i === solvedIndex;
+
+      if (closed) {
+        closed.style.display = 'none';
+      }
+
+      if (opened) {
+        opened.style.display = 'block';
+      }
+
+      if (percent) {
+        percent.textContent = (isWinner ? 50 : spare.pop()) + '%';
+      }
+    }
+  }
+
+  /**
+   * A visit plays the game once: the block below the comments arrives with a
+   * later chunk, so every block is repainted from the shared state instead of
+   * keeping a solved flag of its own.
+   */
+  function applySolvedEverywhere() {
+    var blocks = document.querySelectorAll('.js-roulette-block');
+
+    for (var i = 0; i < blocks.length; i++) {
+      applySolved(blocks[i]);
+    }
+  }
+
+  /**
+   * Swaps the game card of one block for its order form. The step is
+   * idempotent, so a block that arrives with a later chunk can be put straight
+   * into the revealed state.
+   */
+  function showOrder(block) {
+    var order = block.querySelector('.js-order-block');
+
+    if (!order) {
+      return false;
+    }
+
+    if (block.getAttribute('data-js-revealed') !== '1') {
+      block.setAttribute('data-js-revealed', '1');
+      hideGame(block);
+      order.style.display = 'block';
+      startTimers(order);
+    }
+
+    return true;
+  }
+
+  /**
+   * One prize means one offer, so the form opens everywhere at once: a visitor
+   * who keeps scrolling must not meet the game again in the block below the
+   * comments.
+   */
+  function revealOrders(anchor, shouldScroll) {
+    revealed = true;
+
+    var blocks = document.querySelectorAll('.js-roulette-block');
+    var target = null;
+
+    for (var i = 0; i < blocks.length; i++) {
+      if (!showOrder(blocks[i])) {
+        continue;
+      }
+
+      if (!target || blocks[i] === anchor) {
+        target = blocks[i].querySelector('.js-order-block');
+      }
+    }
+
+    if (!target) {
+      return;
+    }
+
+    dismissSticky();
+
+    if (shouldScroll) {
+      scrollTo(target);
+    }
+  }
+
+  function openRoulette(block, button) {
+    if (block.getAttribute('data-js-solved') === '1') {
+      revealOrders(block, true);
+
+      return;
+    }
+
+    solved = true;
+    solvedColor = button.getAttribute('data-color') || '';
+    solvedIndex = blockIndexOf(block, button);
+
+    applySolvedEverywhere();
+
+    var popup = block.querySelector('.js-win-popup');
+
+    window.setTimeout(function () {
+      showOverlay(popup);
+    }, 1200);
+
+    window.setTimeout(function () {
+      hideOverlay(popup);
+      revealOrders(block, false);
+    }, 15000);
+  }
+
+  function rotateWinners(list) {
+    var row = list.querySelector('.js-winner-row');
+
+    if (!row) {
+      return;
+    }
+
+    var clone = row.cloneNode(true);
+    var cells = clone.querySelectorAll('span');
+
+    if (cells.length >= 2) {
+      cells[0].textContent = WINNER_NAMES[randomInt(0, WINNER_NAMES.length - 1)];
+      cells[1].textContent = 'Hat ' + WINNER_DISCOUNTS[randomInt(0, WINNER_DISCOUNTS.length - 1)] + '% Rabatt gewonnen';
+    }
+
+    if (row.parentNode) {
+      row.parentNode.removeChild(row);
+    }
+
+    list.appendChild(clone);
+    scheduleWinners(list);
+  }
+
+  function scheduleWinners(list) {
+    window.setTimeout(function () {
+      rotateWinners(list);
+    }, randomInt(8000, 15000));
+  }
+
+  var exitShown = false;
+
+  function showExitPopup() {
+    if (exitShown) {
+      return;
+    }
+
+    var popup = document.querySelector('.js-exit-popup');
+
+    if (!popup) {
+      return;
+    }
+
+    exitShown = true;
+    showOverlay(popup);
+  }
+
+  function init(root) {
+    if (!root || !root.querySelectorAll) {
+      return;
+    }
+
+    initDates(root);
+    initMonths(root);
+    initStock(root);
+
+    if (solved) {
+      applySolvedEverywhere();
+    }
+
+    if (revealed) {
+      var blocks = root.querySelectorAll('.js-roulette-block');
+
+      for (var i = 0; i < blocks.length; i++) {
+        showOrder(blocks[i]);
+      }
+    }
+
+    var lists = root.querySelectorAll('.js-winners');
+
+    for (var i = 0; i < lists.length; i++) {
+      if (isReady(lists[i])) {
+        continue;
+      }
+
+      markReady(lists[i]);
+      scheduleWinners(lists[i]);
+    }
+  }
+
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+
+    if (!target || !target.closest) {
+      return;
+    }
+
+    var matryoshka = target.closest('.js-matryoshka');
+
+    if (matryoshka) {
+      var block = matryoshka.closest('.js-roulette-block');
+
+      if (block) {
+        openRoulette(block, matryoshka);
+      }
+
+      return;
+    }
+
+    var winClose = target.closest('.js-win-close');
+
+    if (winClose) {
+      hideOverlay(winClose.closest('.js-win-popup'));
+      revealOrders(winClose.closest('.js-roulette-block'), true);
+
+      return;
+    }
+
+    if (target.closest('.js-exit-close')) {
+      hideOverlay(document.querySelector('.js-exit-popup'));
+
+      return;
+    }
+
+    if (target.closest('.js-exit-cta')) {
+      hideOverlay(document.querySelector('.js-exit-popup'));
+      revealOrders(null, true);
+
+      return;
+    }
+
+    if (target.closest('.js-sticky-order')) {
+      revealOrders(null, true);
+    }
+  });
+
+  document.addEventListener('mouseout', function (event) {
+    if (event.relatedTarget || event.toElement || event.clientY > 0) {
+      return;
+    }
+
+    showExitPopup();
+  });
+
+  window.addEventListener('scroll', function () {
+    var sticky = document.querySelector('.js-sticky-cta');
+
+    if (!sticky || sticky.getAttribute('data-js-dismissed') === '1') {
+      return;
+    }
+
+    sticky.style.display = window.pageYOffset > 700 ? 'block' : 'none';
+  }, { passive: true });
+
+  /**
+   * Later chunks are inserted with insertAdjacentHTML, so their script tags
+   * never run. Watching the root keeps dates, timers and counters alive in
+   * every chunk that arrives after the first paint.
+   */
+  var scheduled = false;
+
+  function scheduleInit() {
+    if (scheduled) {
+      return;
+    }
+
+    scheduled = true;
+    window.setTimeout(function () {
+      scheduled = false;
+      init(document.getElementById('app-root') || document.body);
+    }, 60);
+  }
+
+  var appRoot = document.getElementById('app-root');
+
+  init(appRoot || document.body);
+
+  if (appRoot && window.MutationObserver) {
+    new MutationObserver(scheduleInit).observe(appRoot, { childList: true, subtree: true });
+  }
+})();
+</script>
